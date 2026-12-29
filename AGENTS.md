@@ -4,6 +4,15 @@
 
 学术复现项目，非典型软件仓库。目标：复现论文 *Compound coastal marine–terrestrial heatwaves associated with humid-heat stress in Europe*（Scientific Reports 2025）。
 
+**2026-12-29 第二十九批：第二轮数值审计 —— 撤回图3✅、下调图2c、量化图1/6 残差，完成 tg→tx 与 smoothPercentile 敏感性**
+- **结论先行**：此前若干“已复现”是过读。审计后真实状态：**图3a–d 未复现**（旧数字化把 0–100 天 x 轴错映射到 0.4–105，✅ 撤回；论文 c/d 在 75–80 天有 FAR→1、PR→74 的尾部，本复现 80 天仅 0.888/8.90）；**图2c 部分复现**（逐像素读原图深红线，41 年 r=0.969，但本复现 MAE 0.190、RMSE 0.234；1983–1999 均值 0.343 vs 原图 0.176 约 2 倍；论文正文“1980–90 年代约 1”与其原图 0.03–0.48 自相矛盾）；**图1j–l 仍未复现**（包络 2023 j/l 120.4/93.5 vs 原图约 56.5/47.4；k 峰 2020=121.3 vs 原图约 89）；**图4 ✅**但准确表述是“论文的 15 个点值落入本复现 bootstrap CI”；**Table 1 ⚠**（PR 三年点值与年际序复现，但 2022 FAR=0.871 低于论文区间 [0.93,1.00]）；图6a/c 未复现状态不变。
+- **tg→tx 敏感性（实测）**：下载 E-OBS tx v34.0e（903,941,781 B，`data/E-OBS/tx_ens_mean_0.25deg_reg_v34.0e.nc`），裁 1983–2023 存 `results/intermediate/_sensitivity/EOBS_tx_1983_2023.nc`（网格与 tg 一致；源坐标 latitude/longitude 需 rename）。仅对 2039 个配对陆点检测：THW 147,800→136,257 事件。包络 RMSE j/k/l 从 16.48/20.87/13.28 仅降到 15.80/20.37/12.93 天，2023 j 仍 116.1 天（原图 56.5），峰年错位未消；CHR RMSE 0.234→0.206、MAE 0.190→0.171，早段均值 0.343→0.297（原图 0.176）。**判：只小幅改善、不是根因；主线仍 tg、`smoothPercentile=FALSE`，tx 仅敏感性**。脚本：`logs/_download_eobs_tx.py`、`logs/_prep_tx_merge.py`、`logs/_sens_tx_analysis.py`；结果日志 `logs/_sens_thw_tx_subset.log`、`logs/_sens_tx_analysis.log`；敏感性图 `results/figures/sensitivity_tx/`。
+- **smoothPercentile=TRUE 敏感性**：`python/detect_events.R` 新增可选第 11 参数；重跑 1434 海点得 154,547 MHW 事件，包络 RMSE j/k/l 16.40/20.94/13.16 vs FALSE 16.48/20.87/13.28，几乎不变，不是曲线残差主因；D2（FALSE）不变。结果 `logs/_sens_mhw_smoothTRUE.log`。
+- **检测子集校验**：对 tg 只跑 2039 个配对陆点（52 分块、1.8 min、147,800 事件）与生产全网格 `thw_events_R.csv` 在这 2039 点的逐事件比对：计数、start/end、duration、强度全部逐位一致（0 差异）；证明子集法可做快速敏感性且不动主线。域文件 `results/intermediate/_sensitivity/domains_land_pairs.csv`。
+- **图2c 数字化**：`logs/_compare_fig2c_digital.py`（panel c 深红线 RGB≈(215,48,39)，剔除浅红带；x 1885+17*(year−1983)，CHR=(708.5−y)/169.84）→ `logs/_paper_fig2c_redigitized.json`；全期 r=0.969、MAE 0.190、RMSE 0.234。报告 §7.3 已由“基本一致”下调为“形态相关高、系统性偏高 ⚠”。
+- **报告与文档**：`scripts/build_final_report.py` 的 Fig3/Fig2c/Fig4/Table1 判定与摘要已更正，重建 **`results/复现报告_终版.docx`（3.7 MB、116 段、12 表、6 图，`logs/_check_final_report.py` 结构核对通过；版式仍未经目视）**；`results/复现报告.md` 文首加“2026-12-29 第二轮数值审计”硬更正；`results/图版对照表.md` 图2c/图3/图4 三行更新；`待办.md` 顶部改为真实状态并写入次日计划。
+- **2026-12-30 计划（未开工，已写入待办）**：①首选图2c CHR 定义/聚合敏感性（逐格点比值平均、事件数比、compound/(compound+standalone)、缓冲区），看能否把早段 0.343 拉回 0.176，否则归档为部分复现；②图1j–l 热浪热候态基准期敏感性（仅 2039 配对陆点，1981–2010 / 1983–2012 / 1991–2020，各约 2 min）；③图3 停止盲扫，需向作者确认复合日定义、bootstrap 样本单位与聚合口径；④图6a/c 只有确认后才做逐小时 ERA5 WBT（约 30–80 GB 欧洲裁剪、1 h，且只影响 6a/c）。所有新尝试只写 `_sensitivity`/`logs`，除非明确可重复改善，否则不覆盖主产物。
+
 **2026-11-17 第二十八批：一键入口从"旧口径"改为"主口径 `_v12w50`" + 终版中文 Word 报告（Phase 7 结案）**：
 - **结论先行**：`python/run_phases.py` 此前是**旧口径的一键入口**（detect 硬写 `--baseline xghg --loo`、`--tag` 默认 `_v4`、
   `attrib` 不带 `--agg` ⇒ fig3 必失败、`gev` 不带 `--mapping emp`）——"看起来正常但跑出错误口径"。现已改为**主口径**，

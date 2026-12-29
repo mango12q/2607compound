@@ -354,7 +354,7 @@ python python\phase6_cesm.py attrib   --members 3 --tag _x2
 4. ⇒ **P0 的方向性结论（GHG 强迫显著提高复合热浪暴露、FAR 接近 1）在修复后依然成立，且信号更强
    （THW 的 ALL/XGHG 事件比从 1.73 升到 3.01）；但绝对数字全部作废，20 成员全量必须用修复后的代码跑。**
 
-产物：`results/figures/fig7_p0_validation_x.png`（旧）与 `fig7_p0_validation_x2.png`（新），
+产物：`results/figures/_demo/fig7_p0_validation_x.png`（旧）与 `results/figures/_demo/fig7_p0_validation_x2.png`（新），
 日志 `results/intermediate/audit/lead/fix_v3_{detect,compound,attrib}.log`。
 
 ---
