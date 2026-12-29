@@ -114,6 +114,9 @@ def make_figure(tag: str = "", agg_eur: str = "eur_p90", agg_med: str = "med_mea
     import matplotlib.pyplot as plt
 
     outdir = outdir or C.FIGURES_DIR
+    # 交付口径（主 tag）留在 figures/ 根；其余 tag 是口径标定过程，进 _calib/
+    if tag != "_v12w50":
+        outdir = os.path.join(outdir, "_calib")
     os.makedirs(outdir, exist_ok=True)
 
     print("[图3] 读取扫描结果 …")

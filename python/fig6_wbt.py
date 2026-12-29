@@ -111,6 +111,9 @@ def make_figure(outdir: str = None, dpi: int = 300, only_curves: bool = False,
     if outname is None:
         outname = ("fig6_wbt_synthetic_demo" if stats_path else "fig6_wbt")
     outdir = outdir or C.FIGURES_DIR
+    # 合成统计出图是版式自检，进 _demo/，不混在交付图里
+    if stats_path:
+        outdir = os.path.join(outdir, "_demo")
     os.makedirs(outdir, exist_ok=True)
     comp_years, noncomp_years = _years_in_order(stats)
     all_years = comp_years + noncomp_years
@@ -242,10 +245,9 @@ def _plot_return_periods(ax, stats, years, comp_years):
     ax.grid(True, which="major", color="#d9d9d9", lw=0.6)
     ax.grid(True, which="minor", color="#ececec", lw=0.4, ls=":")
     ax.set_axisbelow(True)
-    # 论文原图标注的三个数值（位置按原图像素读数：≈25.3–25.7 °C 一带）
-    ax.text(25.30, 60.0, "60.0", color="#f523f5", fontsize=12, fontweight="bold")
-    ax.text(25.30, 20.0, "20.0", color="#f523f5", fontsize=12, fontweight="bold")
-    ax.text(25.62, 3.2, "3.2", color="black", fontsize=12, fontweight="bold")
+    # ⚠️ 原先这里硬编码印着论文的 60.0 / 20.0 / 3.2，与本复现曲线的实际取值无关；
+    #    且本口径下 26 °C 的重现期为不可达（None），照搬论文数字会误导读者。
+    #    本图只画从 fig6_stats.json 读到的实际曲线，不再叠加论文数值。
 
 
 def _plot_maps(fig, gs, comp_years, ListedColormap, BoundaryNorm, plt):

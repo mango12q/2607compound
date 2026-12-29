@@ -7,6 +7,7 @@
 # 用法:
 #   Rscript detect_events.R <nc_file> <varname> <output_csv> <clim_start> <clim_end>
 #                           [domains_file] [min_duration] [max_gap] [workers] [work_dir]
+#                           [smoothPercentile]
 #
 # 参数:
 #   nc_file       NetCDF 文件（E-OBS 的 tg/T2m，或 OISST 的 sst）
@@ -20,6 +21,7 @@
 #   max_gap       允许间隙（默认 2）
 #   workers       PSOCK worker 数（默认 4）
 #   work_dir      断点续跑目录（默认 <output_csv>.work）
+#   smoothPercentile  是否做31天滑动平滑（默认 FALSE，保持原口径；TRUE 为 heatwaveR 包默认）
 #
 # 检测参数（固定，与论文/Hobday 2016 一致）:
 #   pctile = 90, windowHalfWidth = 5 (11 天滑动窗口), smoothPercentile = FALSE
@@ -61,6 +63,7 @@ min_dur     <- if (length(args) >= 7) as.integer(args[7]) else 5L
 max_gap     <- if (length(args) >= 8) as.integer(args[8]) else 2L
 n_workers   <- if (length(args) >= 9) as.integer(args[9]) else 4L
 work_dir    <- if (length(args) >= 10) args[10] else paste0(output_file, ".work")
+smooth_pct  <- if (length(args) >= 11 && toupper(args[11]) %in% c("TRUE", "T", "1")) TRUE else FALSE
 
 chunk_dir <- file.path(work_dir, "chunks")
 dir.create(chunk_dir, showWarnings = FALSE, recursive = TRUE)
@@ -73,8 +76,8 @@ cat(sprintf("  variable    : %s\n", varname))
 cat(sprintf("  output      : %s\n", output_file))
 cat(sprintf("  climatology : %s .. %s  pctile=90 windowHalfWidth=5\n",
             clim_period[1], clim_period[2]))
-cat(sprintf("  minDuration : %d   maxGap: %d   workers: %d\n",
-            min_dur, max_gap, n_workers))
+  cat(sprintf("  minDuration : %d   maxGap: %d   workers: %d   smoothPercentile: %s\n",
+            min_dur, max_gap, n_workers, smooth_pct))
 cat(sprintf("  domains     : %s\n",
             if (is.null(domains_file)) "ENTIRE GRID" else domains_file))
 cat("=====================================================================\n")
@@ -177,7 +180,7 @@ cat(sprintf("Chunks: %d (<=%d points each, %d points total)\n",
 # 4. 单块处理
 # -----------------------------------------------------------------------------
 process_chunk <- function(ch, nc_file, varname, dates, time_val, lon, lat,
-                          clim_period, min_dur, max_gap, min_valid = 730L) {
+                          clim_period, min_dur, max_gap, smooth_pct, min_valid = 730L) {
   nc <- nc_open(nc_file)
   on.exit(nc_close(nc), add = TRUE)
   nlo <- ch$lo1 - ch$lo0 + 1L
@@ -198,7 +201,7 @@ process_chunk <- function(ch, nc_file, varname, dates, time_val, lon, lat,
       df <- data.frame(t = dates, temp = ts)
       # ✅ clmOnly = FALSE（默认）：全长 (t,temp,seas,thresh)，阈值逐日对齐
       clm <- ts2clm(df, climatologyPeriod = clim_period, pctile = 90,
-                    windowHalfWidth = 5L, smoothPercentile = FALSE)
+                    windowHalfWidth = 5L, smoothPercentile = smooth_pct)
       ev <- detect_event(clm, minDuration = min_dur, maxGap = max_gap)
       e <- ev$event
       # ★ 绝对不要在 tryCatch 表达式里写 return(NULL)：R 的 return() 会从
@@ -243,7 +246,7 @@ if (length(todo) > 0L) {
     on.exit(try(stopCluster(cl), silent = TRUE), add = TRUE)
     clusterExport(cl, c("process_chunk", "nc_file", "varname", "dates",
                         "time_val", "lon", "lat", "clim_period", "min_dur",
-                        "max_gap", "chunk_path", "chunk_dir"),
+                        "max_gap", "smooth_pct", "chunk_path", "chunk_dir"),
                   envir = environment())
     clusterEvalQ(cl, {
       suppressPackageStartupMessages(library(heatwaveR))
@@ -254,7 +257,7 @@ if (length(todo) > 0L) {
     flush.console()
     res_list <- parLapplyLB(cl, todo, function(ch) {
       r <- process_chunk(ch, nc_file, varname, dates, time_val, lon, lat,
-                         clim_period, min_dur, max_gap)
+                         clim_period, min_dur, max_gap, smooth_pct)
       # 防御: r 或 r$n_ok 意外为 NULL 时也不让计数向量缺名
       ev_v <- if (is.null(r)) NULL else r$events
       n_ok_v <- if (is.null(r)) 0L else if (is.null(r$n_ok)) 0L else r$n_ok
@@ -264,7 +267,7 @@ if (length(todo) > 0L) {
   } else {
     res_list <- lapply(todo, function(ch) {
       r <- process_chunk(ch, nc_file, varname, dates, time_val, lon, lat,
-                         clim_period, min_dur, max_gap)
+                         clim_period, min_dur, max_gap, smooth_pct)
       ev_v <- if (is.null(r)) NULL else r$events
       n_ok_v <- if (is.null(r)) 0L else if (is.null(r$n_ok)) 0L else r$n_ok
       saveRDS(ev_v, chunk_path(ch$id))

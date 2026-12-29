@@ -83,8 +83,9 @@ def _load(tag: str) -> dict:
 
 
 def _as_arrays(blk: dict):
-    med = np.array([blk["fixghg"][f"{rp:g}"]["median"] for rp in RPS], dtype=float)
-    allm = np.array([blk["all"][f"{rp:g}"]["median"] for rp in RPS], dtype=float)
+    # 柱高与误差棒都必须是 ALL 世界的等效重现期；fixghg 只是 x 轴基准。
+    # （早先误把 fixghg 中位当柱高，柱子因此比实际大 5–14 倍。）
+    med = np.array([blk["all"][f"{rp:g}"]["median"] for rp in RPS], dtype=float)
     lo = np.array([blk["all"][f"{rp:g}"]["ci_lower"] for rp in RPS], dtype=float)
     hi = np.array([blk["all"][f"{rp:g}"]["ci_upper"] for rp in RPS], dtype=float)
     # 论文把轴下限设在 0.8 × 最小印刷（CI 下界）值处
@@ -98,7 +99,7 @@ def _as_arrays(blk: dict):
     med, lo, hi = (np.clip(v, ymin, ymax) for v in (med, lo, hi))
     # ⚠️ 夹取后必须保证 lo ≤ med ≤ hi，否则 errorbar 会因负误差直接报错
     med = np.clip(med, lo, hi)
-    return med, allm, lo, hi, ymin, ymax
+    return med, lo, hi, ymin, ymax
 
 
 def make_figure(tag: str = "", demo: bool = False, outdir: str = None,
@@ -109,6 +110,11 @@ def make_figure(tag: str = "", demo: bool = False, outdir: str = None,
 
     data = DEMO if demo else _load(tag)
     outdir = outdir or C.FIGURES_DIR
+    # 交付口径（主 tag）留在 figures/ 根；demo 进 _demo/，其余 tag 进 _calib/
+    if demo:
+        outdir = os.path.join(outdir, "_demo")
+    elif tag != "_v12w50":
+        outdir = os.path.join(outdir, "_calib")
     os.makedirs(outdir, exist_ok=True)
 
     x = np.arange(len(RPS))
@@ -123,7 +129,7 @@ def make_figure(tag: str = "", demo: bool = False, outdir: str = None,
             ymax = 1.2e2
             med, lo, hi = (np.clip(v, ymin, ymax) for v in (med, lo, hi))
         else:
-            med, allm, lo, hi, ymin, ymax = _as_arrays(data[key])
+            med, lo, hi, ymin, ymax = _as_arrays(data[key])
 
         ax.bar(x, med, width=0.80, color=BAR_COLOR, edgecolor="none",
                label="Return Period\nin ALL", zorder=2)
@@ -145,7 +151,9 @@ def make_figure(tag: str = "", demo: bool = False, outdir: str = None,
                 i = list(RPS).index(rp)
                 gap = med[i] - rp                     # 负号（ALL 比 FixGHG 短）
                 ax.plot([i, i], [med[i], rp], color="red", lw=1.6, zorder=5)
-                ax.annotate(f"Gap: {gap:.1f}", xy=(i, np.sqrt(med[i] * rp)),
+                # 标在红线的上段（而不是几何中点），否则 x=100 时会和 100 年
+                # 柱的 CI 上界数字（约 25.9）叠在一起。
+                ax.annotate(f"Gap: {gap:.1f}", xy=(i, 0.55 * rp),
                             xytext=(-8 if side == "left" else 8, 0),
                             textcoords="offset points", color="red", fontsize=9,
                             ha="right" if side == "left" else "left", va="center",

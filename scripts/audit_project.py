@@ -162,8 +162,8 @@ def main(argv=None):
     figs = {
         "图1": ("python/fig1_compound_spatial.py", "results/figures/fig1_compound_spatial.png"),
         "图2": ("python/fig2_chr.py", "results/figures/fig2_chr.png"),
-        "图3": ("python/fig3_attribution.py", "results/figures/fig3_attribution_x3.png"),
-        "图4": ("python/fig4_return_period.py", "results/figures/fig4_return_period_x3.png"),
+        "图3": ("python/fig3_attribution.py", "results/figures/fig3_attribution_v12w50.png"),
+        "图4": ("python/fig4_return_period.py", "results/figures/fig4_return_period_v12w50.png"),
         "图5": ("python/fig5_sst_trend.py", None),
         "图6": ("python/fig6_wbt.py", None),
         "论文版S1": ("python/figS1_annual_maps.py",

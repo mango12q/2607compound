@@ -56,7 +56,7 @@ CESM_INT = os.path.join(C.INTERMEDIATE_DIR, "cesm")
 PAIRS_CSV = os.path.join(CESM_INT, "coastal_pairs_cesm.csv")
 DOMAINS_CSV = os.path.join(CESM_INT, "domains_land_cesm.csv")
 EXPOSURE_CSV = os.path.join(CESM_INT, "exposure_members.csv")
-FIG7_PNG = os.path.join(C.FIGURES_DIR, "fig7_p0_validation.png")
+FIG7_PNG = os.path.join(C.FIGURES_DIR, "_demo", "fig7_p0_validation.png")
 
 MAX_PAIR_DIST_DEG = C.MAX_PAIR_DIST_DEG   # f09/gx1v6 均 ~1° 网格, 观测的 0.5° 不适用
 
@@ -1650,8 +1650,9 @@ def cmd_attrib(args):
     fig.suptitle(f"Phase 6 attribution sweep — compound def={cdef}, "
                  f"boot={boot_mode}, tag={tag!r}", fontsize=11)
     fig.tight_layout(rect=[0, 0, 1, 0.96])
-    os.makedirs(C.FIGURES_DIR, exist_ok=True)
-    out_png = os.path.join(C.FIGURES_DIR, f"fig3_attribution_sweep{tag}.png")
+    sweep_dir = os.path.join(C.FIGURES_DIR, "_sweep")
+    os.makedirs(sweep_dir, exist_ok=True)
+    out_png = os.path.join(sweep_dir, f"fig3_attribution_sweep{tag}.png")
     fig.savefig(out_png, dpi=200)
     plt.close(fig)
     print(f"图 -> {out_png}")

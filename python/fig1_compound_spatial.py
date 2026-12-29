@@ -83,7 +83,7 @@ def _convex_trend(ax, yr, vals, color='red', lw=1.6):
     ax.plot(yr, _f(yr, *popt), '--', color=color, linewidth=lw, zorder=5)
 
 
-def plot_figure1(output_dir=None):
+def plot_figure1(output_dir=None, env_path=None):
     if output_dir is None:
         output_dir = FIGURES_DIR
     os.makedirs(output_dir, exist_ok=True)
@@ -105,7 +105,8 @@ def plot_figure1(output_dir=None):
     top_idx = [int(np.where(da_comp.time.values == y)[0][0]) for y in target_years]
 
     # ---- j/k/l：MHW 包络口径（论文 L520）----
-    env_path = os.path.join(os.path.dirname(INTERMEDIATE_DIR), 'tables', 'fig_jkl_envelope.json')
+    if env_path is None:
+        env_path = os.path.join(os.path.dirname(INTERMEDIATE_DIR), 'tables', 'fig_jkl_envelope.json')
     with open(env_path, encoding='utf-8') as fh:
         env = json.load(fh)
     ts_spec = [
@@ -241,6 +242,8 @@ def plot_figure1_jkl_maxcell(output_dir=None):
     import tempfile
     if output_dir is None:
         output_dir = FIGURES_DIR
+    # 历史替代口径（旧编号），归档在 _archive/，不混在交付图里
+    output_dir = os.path.join(output_dir, '_archive')
     os.makedirs(output_dir, exist_ok=True)
 
     ann_comp = xr.open_dataset(os.path.join(INTERMEDIATE_DIR, 'annual_compound_days.nc'))
@@ -286,7 +289,6 @@ def plot_figure1_jkl_maxcell(output_dir=None):
     os.remove(tmp_png)
     print(f"Saved Figure S1 (jkl max-cell) to: {path}")
     return path
-
 
 
 

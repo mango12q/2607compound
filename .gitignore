@@ -8,10 +8,13 @@ logs/
 
 # 图3 的阈值扫描诊断图（每个口径一张、纯中间产物；主线 fig3_attribution_<tag>.png 仍入库）
 results/figures/fig3_attribution_sweep_*.png
+results/figures/_sweep/
 
 # 口径切换前的旧图备份（与 results/intermediate|tables 下同名 json/nc 备份同性质，可重跑）
 results/figures/*_bak.png
 results/figures/*_bak.pdf
+results/figures/**/*_bak.png
+results/figures/**/*_bak.pdf
 
 # 论文/补充材料 PDF 的纯文本提取（版权内容，与 results/tables/paper_fulltext.txt 同类）
 results/paper_text.txt
@@ -33,3 +36,7 @@ __pycache__/
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# 本地过程备份与重复报告（2026-12-29 审计后整理；正式报告仍入库）
+_f26_process_backup_*/
+results/复现报告_终版_修正版.docx

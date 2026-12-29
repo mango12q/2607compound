@@ -97,6 +97,9 @@ def make_figure(outdir: str = None, dpi: int = 300, synthetic: bool = False) -> 
     import cartopy.feature as cfeature
 
     outdir = outdir or C.FIGURES_DIR
+    # 合成趋势是版式自检，进 _demo/，不混在交付图里
+    if synthetic:
+        outdir = os.path.join(outdir, "_demo")
     os.makedirs(outdir, exist_ok=True)
 
     fig = plt.figure(figsize=(13.0, 9.6))
